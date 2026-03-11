@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rúbrica de Evaluación — Seminario IA</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { min-height: 100vh; background: #0f0f13; font-family: 'Georgia', serif; color: #e8e4dc; padding: 2rem 1rem; }
+  .wrap { max-width: 780px; margin: 0 auto; }
+
+  .header { text-align: center; margin-bottom: 2.5rem; }
+  .header-label { display: inline-block; font-size: 0.72rem; letter-spacing: 0.35em; text-transform: uppercase; margin-bottom: 0.5rem; background: linear-gradient(135deg,#c9a84c,#e8c97a); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .header h1 { font-size: 2rem; font-weight: 400; color: #f0ebe0; letter-spacing: -0.02em; margin-bottom: 0.4rem; }
+  .header p { color: #6b6558; font-size: 0.9rem; }
+
+  #dropzone { border: 2px dashed #2e2b26; border-radius: 12px; padding: 2.5rem; text-align: center; cursor: pointer; margin-bottom: 1.5rem; background: rgba(255,255,255,0.02); transition: all 0.3s; }
+  #dropzone.has-file { border-color: #c9a84c; background: rgba(201,168,76,0.05); }
+  .drop-icon { font-size: 2rem; margin-bottom: 0.75rem; }
+  .drop-name { color: #c9a84c; font-weight: 600; margin-bottom: 0.25rem; }
+  .drop-hint { color: #6b6558; font-size: 0.82rem; }
+  .drop-empty { color: #9e9890; margin-bottom: 0.25rem; }
+  .drop-formats { color: #4a4640; font-size: 0.82rem; }
+
+  #btn-evaluar { width: 100%; padding: 1rem; background: linear-gradient(135deg,#c9a84c,#a8872e); border: none; border-radius: 8px; color: #0f0f13; font-size: 0.95rem; font-weight: 700; letter-spacing: 0.05em; cursor: pointer; margin-bottom: 2rem; text-transform: uppercase; display: none; font-family: inherit; }
+  #btn-evaluar:hover { opacity: 0.88; }
+
+  #loading { text-align: center; padding: 2rem; color: #c9a84c; margin-bottom: 2rem; display: none; }
+  .spinner { width: 40px; height: 40px; border: 3px solid #2e2b26; border-top: 3px solid #c9a84c; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 1rem; }
+
+  #error-box { background: rgba(220,60,60,0.1); border: 1px solid rgba(220,60,60,0.3); border-radius: 8px; padding: 1rem 1.25rem; color: #e87070; margin-bottom: 2rem; font-size: 0.88rem; display: none; }
+
+  #results { display: none; animation: fadeIn 0.4s ease; }
+
+  .score-card { background: rgba(201,168,76,0.08); border: 1px solid rgba(201,168,76,0.25); border-radius: 12px; padding: 1.5rem 2rem; margin-bottom: 1.5rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+  .score-label { color: #6b6558; font-size: 0.75rem; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.3rem; }
+  .score-total { font-size: 2.8rem; font-weight: 700; color: #c9a84c; line-height: 1; }
+  .score-total span { font-size: 1.2rem; color: #6b6558; font-weight: 400; }
+  .score-count { font-size: 2.2rem; font-weight: 600; }
+  .score-count span { color: #4a4640; font-size: 1.2rem; }
+  .score-bar-bg { width: 100%; background: #1e1c18; border-radius: 6px; height: 8px; }
+  .score-bar { height: 100%; border-radius: 6px; background: linear-gradient(90deg,#c9a84c,#e8c97a); transition: width 0.6s ease; }
+
+  .export-section { background: #141410; border: 1px solid #2a2720; border-radius: 12px; padding: 1.25rem 1.5rem; margin-bottom: 1.75rem; }
+  .export-title { color: #6b6558; font-size: 0.73rem; letter-spacing: 0.18em; text-transform: uppercase; margin-bottom: 1rem; }
+  .export-btns { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+  #btn-copy { flex: 1 1 200px; padding: 0.75rem 1rem; background: rgba(201,168,76,0.08); border: 1px solid rgba(201,168,76,0.25); border-radius: 8px; color: #c9a84c; font-size: 0.88rem; font-weight: 600; cursor: pointer; letter-spacing: 0.03em; transition: all 0.2s; font-family: inherit; }
+  #btn-copy:hover { background: rgba(201,168,76,0.18); }
+  #btn-copy.copied { background: rgba(109,201,138,0.12); border-color: rgba(109,201,138,0.35); color: #6dc98a; }
+  #btn-toggle { flex: 1 1 160px; padding: 0.75rem 1rem; background: rgba(255,255,255,0.03); border: 1px solid #2e2b26; border-radius: 8px; color: #7a7468; font-size: 0.88rem; font-weight: 600; cursor: pointer; letter-spacing: 0.03em; transition: all 0.2s; font-family: inherit; }
+  #btn-toggle:hover { opacity: 0.8; }
+  #generating-indicator { display: none; align-items: center; gap: 0.75rem; color: #5a5040; font-size: 0.83rem; padding: 0.75rem 0 0; }
+  .mini-spinner { width: 16px; height: 16px; border: 2px solid #2e2b26; border-top: 2px solid #c9a84c; border-radius: 50%; animation: spin 1s linear infinite; flex-shrink: 0; }
+  #preview-box { display: none; margin-top: 1.25rem; animation: fadeIn 0.25s ease; }
+  .preview-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem; }
+  .preview-meta { color: #3a3730; font-size: 0.73rem; letter-spacing: 0.12em; text-transform: uppercase; }
+  .char-over { color: #e87070; }
+  .preview-actions { display: flex; gap: 0.5rem; }
+  .preview-actions button { background: none; border: 1px solid #2e2b26; border-radius: 5px; color: #4a4640; font-size: 0.73rem; padding: 0.2rem 0.6rem; cursor: pointer; transition: color 0.2s; font-family: inherit; }
+  .preview-actions button:hover { color: #9e9890; }
+  .preview-actions button.copied { color: #6dc98a; }
+  .preview-text { font-family: 'Georgia', serif; font-size: 0.88rem; color: #b0a898; line-height: 1.85; white-space: pre-wrap; word-break: break-word; background: #0c0c0f; border: 1px solid #1e1c18; border-radius: 8px; padding: 1.25rem 1.5rem; }
+
+  #criteria-list { display: flex; flex-direction: column; gap: 0.75rem; }
+  .criterio { border-radius: 10px; padding: 1.1rem 1.3rem; transition: all 0.2s; }
+  .criterio.cumple { background: rgba(109,201,138,0.06); border: 1px solid rgba(109,201,138,0.2); }
+  .criterio.no-cumple { background: rgba(232,112,112,0.05); border: 1px solid rgba(232,112,112,0.15); }
+  .criterio-inner { display: flex; align-items: flex-start; gap: 1rem; }
+  .check-btn { flex-shrink: 0; width: 28px; height: 28px; border-radius: 6px; border: 2px solid #4a4640; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.95rem; margin-top: 2px; transition: all 0.2s; color: #0f0f13; font-weight: 700; font-family: inherit; }
+  .check-btn.checked { background: #6dc98a; border-color: #6dc98a; }
+  .criterio-body { flex: 1; }
+  .criterio-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; flex-wrap: wrap; }
+  .criterio-num { color: #4a4640; font-size: 0.75rem; margin-right: 0.4rem; }
+  .criterio-titulo { font-weight: 600; font-size: 0.95rem; }
+  .cumple .criterio-titulo { color: #c8e8d2; }
+  .no-cumple .criterio-titulo { color: #d4c4c4; }
+  .criterio-pts { font-size: 0.75rem; font-weight: 700; padding: 0.2rem 0.55rem; border-radius: 20px; white-space: nowrap; }
+  .cumple .criterio-pts { background: rgba(109,201,138,0.15); color: #6dc98a; }
+  .no-cumple .criterio-pts { background: rgba(232,112,112,0.12); color: #e87070; }
+  .criterio-desc { margin-top: 0.3rem; color: #6b6558; font-size: 0.82rem; line-height: 1.5; }
+  .criterio-just { margin-top: 0.5rem; font-size: 0.82rem; line-height: 1.5; font-style: italic; padding-left: 0.75rem; }
+  .cumple .criterio-just { color: #8ecfaa; border-left: 2px solid rgba(109,201,138,0.3); }
+  .no-cumple .criterio-just { color: #c09090; border-left: 2px solid rgba(232,112,112,0.2); }
+
+  .footer-note { text-align: center; color: #3a3730; font-size: 0.78rem; margin-top: 2rem; margin-bottom: 1rem; }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <div class="header-label">Evaluación Académica · Posgrado</div>
+    <h1>Rúbrica de Evaluación</h1>
+    <p>Seminario IA · 10 criterios · 10 puntos totales</p>
+  </div>
+
+  <div id="dropzone" onclick="document.getElementById('file-input').click()">
+    <input type="file" id="file-input" accept=".pdf,.docx,.doc" style="display:none">
+    <div class="drop-icon" id="drop-icon">⬆️</div>
+    <div id="drop-main">
+      <div class="drop-empty">Arrastrá o hacé clic para subir el trabajo</div>
+      <div class="drop-formats">Formatos soportados: PDF · DOCX</div>
+    </div>
+  </div>
+
+  <button id="btn-evaluar" onclick="evaluarTrabajo()">Evaluar Trabajo</button>
+
+  <div id="loading"><div class="spinner"></div>Analizando el documento…</div>
+  <div id="error-box"></div>
+
+  <div id="results">
+    <div class="score-card">
+      <div>
+        <div class="score-label">Puntaje Total</div>
+        <div class="score-total" id="score-total">—<span>/10.0</span></div>
+      </div>
+      <div style="text-align:right">
+        <div class="score-label">Criterios cumplidos</div>
+        <div class="score-count" id="score-count">—<span>/10</span></div>
+      </div>
+      <div class="score-bar-bg"><div class="score-bar" id="score-bar" style="width:0%"></div></div>
+    </div>
+
+    <div class="export-section">
+      <div class="export-title">Feedback para el campus</div>
+      <div class="export-btns">
+        <button id="btn-copy" onclick="copiarFeedback()">📋 Copiar feedback</button>
+        <button id="btn-toggle" onclick="togglePreview()">👁 Ver texto</button>
+      </div>
+      <div id="generating-indicator"><div class="mini-spinner"></div>Redactando el feedback…</div>
+      <div id="preview-box">
+        <div class="preview-header">
+          <span class="preview-meta">Texto generado · <span id="char-count">0 / 850 caracteres</span></span>
+          <div class="preview-actions">
+            <button id="btn-regen" onclick="regenerarFeedback()">↺ Regenerar</button>
+            <button id="btn-copy2" onclick="copiarFeedback()">Copiar</button>
+          </div>
+        </div>
+        <div class="preview-text" id="preview-text"></div>
+      </div>
+    </div>
+
+    <div id="criteria-list"></div>
+    <p class="footer-note">Los checkboxes pueden modificarse manualmente · El feedback se actualiza automáticamente.</p>
+  </div>
+
+</div>
+<script>
+const CRITERIOS = [
+  {id:1,titulo:"Estructura y Completitud",descripcion:"Presenta todos los campos obligatorios en ambas entradas (Ideas, palabras, citas, preguntas, diálogo).",puntaje:1.0},
+  {id:2,titulo:"Articulación Teoría-Práctica",descripcion:"Vincula de forma orgánica los conceptos del seminario con situaciones de su propia práctica docente o profesional.",puntaje:1.0},
+  {id:3,titulo:"Profundidad Reflexiva",descripcion:"Supera la mera descripción; analiza las tensiones éticas y pedagógicas de la IA desde una postura crítica.",puntaje:1.0},
+  {id:4,titulo:"Uso de Bibliografía del Seminario",descripcion:"Incorpora citas textuales de los autores del programa (Costa, Sadin, etc.) de forma pertinente y fluida.",puntaje:1.0},
+  {id:5,titulo:"Precisión Conceptual",descripcion:"Utiliza correctamente la terminología del curso (Metatecnología, Escala Meso, Antropomorfización, etc.).",puntaje:1.0},
+  {id:6,titulo:"Síntesis de Ideas Potentes",descripcion:"Identifica exactamente 5 ideas clave por semana que resumen lo más relevante de los encuentros.",puntaje:1.0},
+  {id:7,titulo:"Intertextualidad y Vínculos",descripcion:"Establece un 'diálogo' sólido con un link o texto externo, explicando con claridad la conexión conceptual.",puntaje:1.0},
+  {id:8,titulo:"Registro de la Grupalidad",descripcion:"Menciona explícitamente intercambios con pares, debates en clase o reflexiones surgidas del trabajo colectivo.",puntaje:1.0},
+  {id:9,titulo:"Normas de Escritura y Estilo",descripcion:"Demuestra cohesión, coherencia, ortografía impecable y un tono académico adecuado al nivel de posgrado.",puntaje:1.0},
+  {id:10,titulo:"Formalidad y Extensión",descripcion:"El archivo tiene el nombre correcto y cada entrada cumple con el rango de 600 a 1000 palabras.",puntaje:1.0},
+];
+
+const NOTAS_EN_LETRAS = {0:"cero",1:"uno",2:"dos",3:"tres",4:"cuatro",5:"cinco",6:"seis",7:"siete",8:"ocho",9:"nueve",10:"diez"};
+
+const SYSTEM_PROMPT = `Eres un evaluador académico experto en posgrado. Se te entregará el texto completo de un trabajo estudiantil.
+Debes evaluar el trabajo según 10 criterios específicos de una rúbrica.
+Para CADA criterio, debes responder con:
+- "cumple": true o false
+- "justificacion": una explicación breve (1-2 oraciones) de por qué cumple o no cumple
+Responde ÚNICAMENTE con un JSON válido con esta estructura exacta, sin texto adicional, sin markdown:
+{"criterios":[{"id":1,"cumple":true,"justificacion":"..."},{"id":2,"cumple":true,"justificacion":"..."},{"id":3,"cumple":true,"justificacion":"..."},{"id":4,"cumple":true,"justificacion":"..."},{"id":5,"cumple":true,"justificacion":"..."},{"id":6,"cumple":true,"justificacion":"..."},{"id":7,"cumple":true,"justificacion":"..."},{"id":8,"cumple":true,"justificacion":"..."},{"id":9,"cumple":true,"justificacion":"..."},{"id":10,"cumple":true,"justificacion":"..."}]}
+Los criterios son:
+1. Estructura y Completitud: campos obligatorios en ambas entradas (Ideas, palabras, citas, preguntas, diálogo).
+2. Articulación Teoría-Práctica: vincula conceptos del seminario con práctica docente o profesional.
+3. Profundidad Reflexiva: analiza tensiones éticas y pedagógicas de la IA desde postura crítica.
+4. Uso de Bibliografía del Seminario: citas textuales de autores del programa (Costa, Sadin, etc.).
+5. Precisión Conceptual: terminología del curso (Metatecnología, Escala Meso, Antropomorfización, etc.).
+6. Síntesis de Ideas Potentes: exactamente 5 ideas clave por semana.
+7. Intertextualidad y Vínculos: diálogo con link o texto externo con conexión conceptual clara.
+8. Registro de la Grupalidad: intercambios con pares, debates en clase o reflexiones colectivas.
+9. Normas de Escritura y Estilo: cohesión, coherencia, ortografía y tono académico de posgrado.
+10. Formalidad y Extensión: nombre de archivo correcto y cada entrada de 600-1000 palabras.`;
+
+let currentFile = null;
+let resultados = null;
+let manualOverrides = {};
+let feedbackText = "";
+let previewVisible = false;
+let generatingFeedback = false;
+
+const fileInput = document.getElementById('file-input');
+const dropzone = document.getElementById('dropzone');
+
+fileInput.addEventListener('change', e => { if (e.target.files[0]) setFile(e.target.files[0]); });
+dropzone.addEventListener('dragover', e => e.preventDefault());
+dropzone.addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) setFile(f); });
+
+function setFile(f) {
+  currentFile = f; resultados = null; manualOverrides = {}; feedbackText = ""; previewVisible = false;
+  document.getElementById('drop-icon').textContent = '📄';
+  document.getElementById('drop-main').innerHTML = `<div class="drop-name">${f.name}</div><div class="drop-hint">Listo para evaluar · clic para cambiar</div>`;
+  dropzone.classList.add('has-file');
+  document.getElementById('btn-evaluar').style.display = 'block';
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('error-box').style.display = 'none';
+}
+
+function toBase64(file) {
+  return new Promise((res,rej) => { const r = new FileReader(); r.onload = ()=>res(r.result.split(',')[1]); r.onerror=rej; r.readAsDataURL(file); });
+}
+
+function cargarMammoth() {
+  return new Promise((res,rej) => {
+    if (window.mammoth) { res(window.mammoth); return; }
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js';
+    s.onload = () => res(window.mammoth);
+    s.onerror = () => rej(new Error('No se pudo cargar mammoth'));
+    document.head.appendChild(s);
+  });
+}
+
+function extraerTextoDocx(file) {
+  return new Promise((res,rej) => {
+    const r = new FileReader();
+    r.onload = async e => {
+      try { const m = await cargarMammoth(); const result = await m.extractRawText({arrayBuffer: e.target.result}); res(result.value); }
+      catch(err) { rej(err); }
+    };
+    r.onerror = rej; r.readAsArrayBuffer(file);
+  });
+}
+
+async function evaluarTrabajo() {
+  if (!currentFile) return;
+  document.getElementById('btn-evaluar').style.display = 'none';
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('error-box').style.display = 'none';
+  document.getElementById('results').style.display = 'none';
+  try {
+    const ext = currentFile.name.split('.').pop().toLowerCase();
+    let messageContent = [];
+    if (ext === 'pdf') {
+      const b64 = await toBase64(currentFile);
+      messageContent = [
+        {type:'document',source:{type:'base64',media_type:'application/pdf',data:b64}},
+        {type:'text',text:'Evaluá este trabajo según los 10 criterios. Respondé solo con el JSON indicado.'}
+      ];
+    } else {
+      const texto = await extraerTextoDocx(currentFile);
+      if (!texto || texto.trim().length < 100) throw new Error('No se pudo extraer texto del archivo DOCX.');
+      messageContent = [{type:'text',text:`Texto del trabajo:\n\n${texto}\n\nEvaluá según los 10 criterios. Respondé solo con el JSON indicado.`}];
+    }
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,system:SYSTEM_PROMPT,messages:[{role:'user',content:messageContent}]})
+    });
+    const data = await resp.json();
+    if (data.error) throw new Error(data.error.message || 'Error en la API');
+    const raw = data.content.filter(b=>b.type==='text').map(b=>b.text).join('');
+    resultados = JSON.parse(raw.replace(/```json|```/g,'').trim()).criterios;
+    renderResults();
+  } catch(err) {
+    showError('Error al evaluar el trabajo: ' + err.message);
+    document.getElementById('btn-evaluar').style.display = 'block';
+  } finally {
+    document.getElementById('loading').style.display = 'none';
+  }
+}
+
+function getCumple(id) {
+  if (manualOverrides[id] !== undefined) return manualOverrides[id];
+  const r = resultados.find(r=>r.id===id); return r ? r.cumple : false;
+}
+function getJust(id) { const r = resultados.find(r=>r.id===id); return r ? r.justificacion : ''; }
+function getPuntajeTotal() { return CRITERIOS.reduce((a,c)=>a+(getCumple(c.id)?c.puntaje:0),0); }
+function getCumplidos() { return CRITERIOS.filter(c=>getCumple(c.id)).length; }
+
+function renderResults() {
+  feedbackText = ""; previewVisible = false;
+  document.getElementById('preview-box').style.display = 'none';
+  document.getElementById('btn-toggle').textContent = '👁 Ver texto';
+
+  const total = getPuntajeTotal();
+  const cumplidos = getCumplidos();
+
+  document.getElementById('score-total').innerHTML = `${total.toFixed(1)}<span>/10.0</span>`;
+  const countEl = document.getElementById('score-count');
+  countEl.innerHTML = `${cumplidos}<span>/10</span>`;
+  countEl.style.color = cumplidos>=8 ? '#6dc98a' : cumplidos>=5 ? '#c9a84c' : '#e87070';
+  document.getElementById('score-bar').style.width = `${(total/10)*100}%`;
+
+  const list = document.getElementById('criteria-list');
+  list.innerHTML = '';
+  CRITERIOS.forEach(c => {
+    const ok = getCumple(c.id);
+    const j = getJust(c.id);
+    const div = document.createElement('div');
+    div.className = `criterio ${ok?'cumple':'no-cumple'}`;
+    div.innerHTML = `
+      <div class="criterio-inner">
+        <button class="check-btn ${ok?'checked':''}" onclick="toggleOverride(${c.id})" title="Clic para cambiar manualmente">${ok?'✓':''}</button>
+        <div class="criterio-body">
+          <div class="criterio-top">
+            <div><span class="criterio-num">${c.id}.</span><span class="criterio-titulo">${c.titulo}</span></div>
+            <span class="criterio-pts">${ok?'+'+c.puntaje.toFixed(1)+' pts':'0.0 pts'}</span>
+          </div>
+          <p class="criterio-desc">${c.descripcion}</p>
+          ${j ? `<p class="criterio-just">${j}</p>` : ''}
+        </div>
+      </div>`;
+    list.appendChild(div);
+  });
+  document.getElementById('results').style.display = 'block';
+}
+
+function toggleOverride(id) {
+  feedbackText = "";
+  document.getElementById('preview-box').style.display = 'none';
+  previewVisible = false;
+  document.getElementById('btn-toggle').textContent = '👁 Ver texto';
+  const base = resultados.find(r=>r.id===id)?.cumple;
+  const current = manualOverrides[id];
+  if (current === undefined) manualOverrides[id] = !base;
+  else if (current !== base) manualOverrides[id] = base;
+  else manualOverrides[id] = !base;
+  renderResults();
+}
+
+async function generarFeedback() {
+  const cumplieronItems = CRITERIOS.filter(c=>getCumple(c.id));
+  const nosCumplieronItems = CRITERIOS.filter(c=>!getCumple(c.id));
+  const notaNum = Math.round(getPuntajeTotal());
+  const notaTexto = `${notaNum} (${NOTAS_EN_LETRAS[notaNum]||notaNum})`;
+  const detalles = CRITERIOS.map(c=>`- ${c.titulo}: ${getCumple(c.id)?'CUMPLE':'NO CUMPLE'}. ${getJust(c.id)}`).join('\n');
+
+  const prompt = `Sos un docente de posgrado redactando el feedback para un estudiante sobre su bitácora de aprendizaje del Seminario de IA.
+
+Basándote en los siguientes resultados de evaluación, redactá UN SOLO PÁRRAFO con estas características:
+
+- LÍMITE ESTRICTO: máximo 700 caracteres con espacios. El texto que generés se completa automáticamente con la nota y una felicitación, así que no las incluyas.
+- El foco principal es lo que el estudiante hizo bien: describí concretamente los criterios cumplidos, de forma específica, sin adjetivos vacíos.
+- Solo una o dos oraciones para señalar brevemente los criterios no cumplidos.
+- Usá algunos adjetivos valorativos con moderación. Preferí describir lo que hizo antes que calificarlo.
+- NO incluyas la nota ni ninguna frase de felicitación.
+- Tono formal pero cercano, propio del nivel de posgrado.
+- Sin listas, viñetas ni subtítulos. Solo un párrafo corrido, sin punto final al terminar.
+- Cada feedback debe ser único: variá la estructura, el punto de entrada y el énfasis.
+
+Resultados:
+${detalles}
+
+Cumplidos (${cumplieronItems.length}/10): ${cumplieronItems.map(c=>c.titulo).join(', ')}
+NO cumplidos (${nosCumplieronItems.length}/10): ${nosCumplieronItems.map(c=>c.titulo).join(', ')}`;
+
+  const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:prompt}]})
+  });
+  const data = await resp.json();
+  if (data.error) throw new Error(data.error.message);
+  let cuerpo = data.content.filter(b=>b.type==='text').map(b=>b.text).join('').trim();
+  cuerpo = cuerpo.replace(/[.!?]+$/,'');
+  if (cuerpo.length > 700) cuerpo = cuerpo.slice(0,700).replace(/[^.!?,;]*$/,'').trim().replace(/[.!?]+$/,'');
+  return cuerpo + ` La nota alcanzada es ${notaTexto}. ¡Felicitaciones por el recorrido realizado!`;
+}
+
+async function obtenerFeedback() {
+  if (feedbackText) return feedbackText;
+  generatingFeedback = true;
+  document.getElementById('generating-indicator').style.display = 'flex';
+  document.getElementById('btn-copy').disabled = true;
+  document.getElementById('btn-toggle').disabled = true;
+  try {
+    feedbackText = await generarFeedback();
+    actualizarPreview();
+  } finally {
+    generatingFeedback = false;
+    document.getElementById('generating-indicator').style.display = 'none';
+    document.getElementById('btn-copy').disabled = false;
+    document.getElementById('btn-toggle').disabled = false;
+  }
+  return feedbackText;
+}
+
+function actualizarPreview() {
+  document.getElementById('preview-text').textContent = feedbackText;
+  const cc = document.getElementById('char-count');
+  const over = feedbackText.length > 850;
+  cc.textContent = `${feedbackText.length} / 850 caracteres`;
+  cc.className = over ? 'char-over' : '';
+}
+
+async function togglePreview() {
+  if (!previewVisible) {
+    await obtenerFeedback();
+    document.getElementById('preview-box').style.display = 'block';
+    document.getElementById('btn-toggle').textContent = '▲ Ocultar';
+    previewVisible = true;
+  } else {
+    document.getElementById('preview-box').style.display = 'none';
+    document.getElementById('btn-toggle').textContent = '👁 Ver texto';
+    previewVisible = false;
+  }
+}
+
+async function regenerarFeedback() {
+  feedbackText = "";
+  await obtenerFeedback();
+  document.getElementById('preview-box').style.display = 'block';
+  previewVisible = true;
+}
+
+async function copiarFeedback() {
+  const texto = await obtenerFeedback();
+  try { await navigator.clipboard.writeText(texto); }
+  catch { const ta=document.createElement('textarea'); ta.value=texto; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); }
+  const b1 = document.getElementById('btn-copy');
+  const b2 = document.getElementById('btn-copy2');
+  b1.classList.add('copied'); b1.textContent = '✓ ¡Copiado!';
+  b2.classList.add('copied'); b2.textContent = '✓ Copiado';
+  setTimeout(()=>{ b1.classList.remove('copied'); b1.textContent='📋 Copiar feedback'; b2.classList.remove('copied'); b2.textContent='Copiar'; }, 2500);
+}
+
+function showError(msg) {
+  const el = document.getElementById('error-box');
+  el.textContent = '⚠️ ' + msg; el.style.display = 'block';
+}
+</script>
+</body>
+</html>
